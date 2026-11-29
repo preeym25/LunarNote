@@ -19,6 +19,10 @@ export function PostList({
   onPageChange,
   total = 0,
   hasActiveFilters = false,
+  activeCategory = '',
+  searchQuery = '',
+  selectedAuthor = '',
+  currentUser = null,
 }) {
   if (isLoading) {
     return (
@@ -71,8 +75,26 @@ export function PostList({
     )
   }
 
+  const feedTitle = activeCategory
+    ? `${activeCategory} Stories`
+    : searchQuery
+      ? `Search: "${searchQuery}"`
+      : selectedAuthor
+        ? `Stories by ${selectedAuthor}`
+        : 'All Published Stories'
+
   return (
     <div className="post-list-root">
+      {/* Feed Section Header with Title and Story Count */}
+      <div className="post-list-header">
+        <div className="post-list-header-title-wrap">
+          <h2 className="post-list-header-title">{feedTitle}</h2>
+          <span className="post-list-count-badge">
+            {total} {total === 1 ? 'story' : 'stories'}
+          </span>
+        </div>
+      </div>
+
       {/* Posts Grid / List */}
       <div className={`post-list-grid post-list-${layout}`}>
         {posts.map((post) => (
@@ -83,6 +105,7 @@ export function PostList({
             onRead={onReadPost}
             onEdit={onEditPost}
             onDelete={onDeletePost}
+            currentUser={currentUser}
           />
         ))}
       </div>
@@ -162,4 +185,12 @@ PostList.propTypes = {
   onPageChange: PropTypes.func,
   total: PropTypes.number,
   hasActiveFilters: PropTypes.bool,
+  activeCategory: PropTypes.string,
+  searchQuery: PropTypes.string,
+  selectedAuthor: PropTypes.string,
+  currentUser: PropTypes.shape({
+    id: PropTypes.string,
+    username: PropTypes.string,
+    name: PropTypes.string,
+  }),
 }

@@ -435,6 +435,51 @@ body {
   border-color: var(--accent-secondary);
 }
 
+.navbar-auth-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  padding: 3px 10px 3px 6px;
+  transition: var(--transition);
+}
+
+.navbar-auth-pill:hover {
+  border-color: var(--accent);
+}
+
+.auth-avatar-chip {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background-color: var(--accent);
+  color: #070b14;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.navbar-user-select {
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  padding: 2px 4px;
+}
+
+.navbar-user-select option,
+.navbar-user-select optgroup {
+  background-color: var(--surface);
+  color: var(--text-primary);
+}
+
 .btn-primary-write {
   display: inline-flex;
   align-items: center;
@@ -1095,6 +1140,44 @@ body {
 /* ==========================================================================
    Post Cards (Grid & List)
    ========================================================================== */
+.post-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.post-list-header-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.post-list-header-title {
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.post-list-count-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  background-color: var(--badge-bg);
+  color: var(--badge-text);
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-family: var(--font-sans);
+}
+
 .post-list-grid {
   display: grid;
   gap: 28px;

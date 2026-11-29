@@ -12,6 +12,10 @@ const postSchema = new Schema(
       default: 'Anonymous',
       trim: true,
     },
+    authorId: {
+      type: String,
+      trim: true,
+    },
     contents: {
       type: String,
       default: '',
@@ -74,6 +78,7 @@ postSchema.pre('save', function () {
 postSchema.index({ title: 'text', contents: 'text', description: 'text', author: 'text' })
 postSchema.index({ category: 1, createdAt: -1 })
 postSchema.index({ author: 1 })
+postSchema.index({ authorId: 1 })
 postSchema.index({ tags: 1 })
 
 export const Post = mongoose.model('post', postSchema)

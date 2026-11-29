@@ -11,6 +11,9 @@ export function Navbar({
   onExplore,
   onOpenCategories,
   onOpenAbout,
+  currentUser = null,
+  demoUsers = [],
+  onSwitchUser,
 }) {
   return (
     <header className="navbar-root">
@@ -63,6 +66,33 @@ export function Navbar({
 
         {/* Action Controls */}
         <div className="navbar-actions">
+          {/* Active Author Identity Switcher */}
+          {onSwitchUser && (
+            <div className="navbar-auth-pill">
+              <span className="auth-avatar-chip">
+                {(currentUser?.name || 'G').slice(0, 2).toUpperCase()}
+              </span>
+              <select
+                className="navbar-user-select"
+                value={currentUser?.id || ''}
+                onChange={(e) => onSwitchUser(e.target.value)}
+                title="Active author profile for ownership authorization"
+                aria-label="Active author profile"
+              >
+                <optgroup label="Authors">
+                  {demoUsers.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Visitor">
+                  <option value="">Guest (Logged out)</option>
+                </optgroup>
+              </select>
+            </div>
+          )}
+
           {/* Theme / Ambience Switcher */}
           <button
             type="button"
@@ -99,4 +129,17 @@ Navbar.propTypes = {
   onExplore: PropTypes.func.isRequired,
   onOpenCategories: PropTypes.func.isRequired,
   onOpenAbout: PropTypes.func.isRequired,
+  currentUser: PropTypes.shape({
+    id: PropTypes.string,
+    username: PropTypes.string,
+    name: PropTypes.string,
+  }),
+  demoUsers: PropTypes.arrayOf(
+    PropTypes.shape({
+      id: PropTypes.string.isRequired,
+      name: PropTypes.string.isRequired,
+      username: PropTypes.string,
+    }),
+  ),
+  onSwitchUser: PropTypes.func,
 }

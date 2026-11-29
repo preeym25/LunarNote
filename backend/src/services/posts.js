@@ -79,8 +79,12 @@ export async function updatePost(postId, updates) {
   )
 }
 
-export async function deletePost(postId) {
-  return await Post.deleteOne({ _id: postId })
+export async function deletePost(postId, authorId) {
+  const query = { _id: postId }
+  if (authorId) {
+    query.authorId = authorId
+  }
+  return await Post.deleteOne(query)
 }
 
 /**

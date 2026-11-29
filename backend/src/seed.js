@@ -13,6 +13,7 @@ const sampleArticles = [
   {
     title: 'The Architecture of Distributed Systems Under the Midnight Sun',
     author: 'Elena Rostova',
+    authorId: 'user-elena-101',
     category: 'Engineering',
     tags: ['react', 'architecture', 'nodejs', 'performance'],
     coverImage: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80',
@@ -50,6 +51,7 @@ By adhering to these architectural standards, systems maintain predictable behav
   {
     title: 'Designing for Readability: The Celestial Web',
     author: 'Marcus Vance',
+    authorId: 'user-marcus-102',
     category: 'Design',
     tags: ['typography', 'design', 'ux', 'editorial'],
     coverImage: 'https://images.unsplash.com/photo-1532693322450-2cb5c511067d?auto=format&fit=crop&w=1200&q=80',
@@ -73,6 +75,7 @@ When readers encounter long-form text, the eye moves across lines in fixations a
   {
     title: 'High-Throughput Queries with MongoDB and Mongoose 9',
     author: 'Daniel Bugl',
+    authorId: 'user-daniel-103',
     category: 'Engineering',
     tags: ['mongodb', 'mongoose', 'database', 'backend'],
     coverImage: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80',
@@ -94,6 +97,7 @@ Indexes must cover the exact sort and filter criteria. If queries sort by \`crea
   {
     title: 'Quiet Interfaces: Why Software Needs Space and Calm',
     author: 'Claire Delacroix',
+    authorId: 'user-claire-104',
     category: 'Culture',
     tags: ['craft', 'culture', 'product', 'minimalism'],
     coverImage: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=1200&q=80',
@@ -112,6 +116,7 @@ When a tool responds within 100 milliseconds, users perceive it as immediate. Ev
   {
     title: 'The Solitary Craft of Writing at Night',
     author: 'Daniel Bugl',
+    authorId: 'user-daniel-103',
     category: 'Writing',
     tags: ['writing', 'craft', 'reflection', 'night'],
     coverImage: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80',
@@ -131,6 +136,7 @@ In nocturnal writing, your environment should mirror the calm outside your windo
   {
     title: 'Getting Started with TanStack Query v5 in React 19',
     author: 'Elena Rostova',
+    authorId: 'user-elena-101',
     category: 'Tutorials',
     tags: ['react', 'tanstack', 'tutorial', 'frontend'],
     coverImage: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=1200&q=80',

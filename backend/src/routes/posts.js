@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { isArticleOwner, requireAuth } from '../middleware/auth.js'
 import {
   createPost,
   deletePost,
@@ -109,18 +110,27 @@ export function postsRoutes(app) {
   })
 
   // Create Post
-  app.post('/api/v1/posts', async (req, res, next) => {
-    const { title, contents, author, category, tags, coverImage, description } = req.body
+  app.post('/api/v1/posts', requireAuth, async (req, res, next) => {
+    const { title, contents, category, tags, coverImage, description } = req.body
 
     if (!title || typeof title !== 'string' || !title.trim()) {
       return res.status(400).json({ error: 'title is required' })
     }
 
+    // Security: Derive ownership from the verified authentication token/session
+    // Never trust an author ID supplied by the frontend request body
+    const authorId = String(req.user.id)
+    const authorName =
+      req.user.name ||
+      req.user.username ||
+      (req.body.author && typeof req.body.author === 'string' ? req.body.author.trim() : 'Anonymous')
+
     try {
       const post = await createPost({
         title: title.trim(),
         contents,
-        author: author ? author.trim() : undefined,
+        author: authorName,
+        authorId,
         category: category ? category.trim() : undefined,
         tags: Array.isArray(tags) ? tags : typeof tags === 'string' && tags ? tags.split(',').map((t) => t.trim()).filter(Boolean) : [],
         coverImage,
@@ -137,7 +147,7 @@ export function postsRoutes(app) {
   })
 
   // Update Post (PATCH)
-  app.patch('/api/v1/posts/:id', async (req, res, next) => {
+  app.patch('/api/v1/posts/:id', requireAuth, async (req, res, next) => {
     const { id } = req.params
 
     if (!mongoose.isValidObjectId(id)) {
@@ -145,7 +155,22 @@ export function postsRoutes(app) {
     }
 
     try {
+      const post = await getPostById(id)
+      if (!post) {
+        return res.status(404).json({ error: 'Post not found' })
+      }
+
+      // Security: Only the verified owner can edit the post
+      if (!isArticleOwner(post, req.user)) {
+        return res.status(403).json({ error: 'Forbidden: You are not authorized to edit this article' })
+      }
+
       const updates = { ...req.body }
+      // Security: Never permit ownership re-assignment through update payload
+      delete updates.authorId
+      delete updates._id
+      delete updates.id
+
       if (typeof updates.tags === 'string') {
         updates.tags = updates.tags
           .split(',')
@@ -153,12 +178,8 @@ export function postsRoutes(app) {
           .filter(Boolean)
       }
 
-      const post = await updatePost(id, updates)
-      if (!post) {
-        return res.status(404).json({ error: 'Post not found' })
-      }
-
-      return res.json(post)
+      const updated = await updatePost(id, updates)
+      return res.json(updated)
     } catch (err) {
       if (err.name === 'ValidationError') {
         return res.status(400).json({ error: err.message })
@@ -168,7 +189,7 @@ export function postsRoutes(app) {
   })
 
   // Update Post (PUT)
-  app.put('/api/v1/posts/:id', async (req, res, next) => {
+  app.put('/api/v1/posts/:id', requireAuth, async (req, res, next) => {
     const { id } = req.params
 
     if (!mongoose.isValidObjectId(id)) {
@@ -176,19 +197,31 @@ export function postsRoutes(app) {
     }
 
     try {
-      const post = await updatePost(id, req.body)
+      const post = await getPostById(id)
       if (!post) {
         return res.status(404).json({ error: 'Post not found' })
       }
 
-      return res.json(post)
+      // Security: Only the verified owner can edit the post
+      if (!isArticleOwner(post, req.user)) {
+        return res.status(403).json({ error: 'Forbidden: You are not authorized to edit this article' })
+      }
+
+      const updates = { ...req.body }
+      // Security: Never permit ownership re-assignment through update payload
+      delete updates.authorId
+      delete updates._id
+      delete updates.id
+
+      const updated = await updatePost(id, updates)
+      return res.json(updated)
     } catch (err) {
       next(err)
     }
   })
 
   // Delete Post
-  app.delete('/api/v1/posts/:id', async (req, res, next) => {
+  app.delete('/api/v1/posts/:id', requireAuth, async (req, res, next) => {
     const { id } = req.params
 
     if (!mongoose.isValidObjectId(id)) {
@@ -196,10 +229,22 @@ export function postsRoutes(app) {
     }
 
     try {
-      const { deletedCount } = await deletePost(id)
+      const post = await getPostById(id)
+      if (!post) {
+        return res.status(404).json({ error: 'Post not found' })
+      }
+
+      // Security: Verify authenticated user is the article owner
+      if (!isArticleOwner(post, req.user)) {
+        return res.status(403).json({ error: 'Forbidden: You are not authorized to delete this article' })
+      }
+
+      // Atomic ownership-aware delete operation
+      const { deletedCount } = await deletePost(id, post.authorId)
       if (deletedCount === 0) {
         return res.status(404).json({ error: 'Post not found' })
       }
+
       return res.status(200).json({ message: 'Post deleted successfully', deletedCount })
     } catch (err) {
       next(err)

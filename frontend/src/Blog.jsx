@@ -1,4 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
+import {
+  DEMO_USERS,
+  getCurrentUser,
+  loginUser,
+  logoutUser,
+} from './api/posts.js'
 import { AboutModal } from './components/AboutModal.jsx'
 import { ArticleEditor } from './components/ArticleEditor.jsx'
 import { ArticleReader } from './components/ArticleReader.jsx'
@@ -28,6 +34,27 @@ export function Blog() {
       'dark'
     )
   })
+
+  // Active Authenticated Author Profile
+  const [currentUser, setCurrentUser] = useState(() => {
+    const existing = getCurrentUser()
+    if (existing) return existing
+    const defaultUser = DEMO_USERS[0]
+    loginUser(defaultUser.id)
+    return defaultUser
+  })
+
+  const handleSwitchUser = async (userId) => {
+    if (!userId) {
+      logoutUser()
+      setCurrentUser(null)
+      showToast('Switched to Guest mode (unauthenticated)')
+    } else {
+      const user = await loginUser(userId)
+      setCurrentUser(user)
+      showToast(`Active author profile: ${user.name}`)
+    }
+  }
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -189,6 +216,10 @@ export function Blog() {
   }
 
   const handleOpenNewStory = () => {
+    if (!currentUser) {
+      showToast('Please select an author profile to write a story', 'error')
+      return
+    }
     setEditingPost(null)
     setIsEditorOpen(true)
   }
@@ -242,6 +273,9 @@ export function Blog() {
         onExplore={handleExplore}
         onOpenCategories={handleOpenCategories}
         onOpenAbout={handleOpenAbout}
+        currentUser={currentUser}
+        demoUsers={DEMO_USERS}
+        onSwitchUser={handleSwitchUser}
       />
 
       {/* Main Container */}
@@ -256,6 +290,7 @@ export function Blog() {
             onDelete={handleOpenDelete}
             onSelectPost={handleReadPost}
             onShare={handleSharePost}
+            currentUser={currentUser}
           />
         ) : (
           /* Feed View */
@@ -326,6 +361,10 @@ export function Blog() {
               onPageChange={setPage}
               total={totalPosts}
               hasActiveFilters={Boolean(search || category || selectedAuthor)}
+              activeCategory={category}
+              searchQuery={search}
+              selectedAuthor={selectedAuthor}
+              currentUser={currentUser}
             />
           </>
         )}
@@ -347,6 +386,7 @@ export function Blog() {
           setIsEditorOpen(false)
           setEditingPost(null)
         }}
+        currentUser={currentUser}
       />
 
       {/* Delete Confirmation Modal */}

@@ -26,6 +26,7 @@ export function ArticleEditor({
   isSubmitting = false,
   onSubmit,
   onClose,
+  currentUser = null,
 }) {
   const isEditing = Boolean(initialPost?._id)
 
@@ -33,7 +34,9 @@ export function ArticleEditor({
   const isInitialCustom = Boolean(initialCat && !PRESET_CATEGORIES.includes(initialCat))
 
   const [title, setTitle] = useState(initialPost?.title || '')
-  const [author, setAuthor] = useState(initialPost?.author || '')
+  const [author, setAuthor] = useState(
+    initialPost?.author || (currentUser?.name || ''),
+  )
   const [category, setCategory] = useState(isInitialCustom ? 'General' : initialCat)
   const [customCategory, setCustomCategory] = useState(isInitialCustom ? initialCat : '')
   const [isCustomCategory, setIsCustomCategory] = useState(isInitialCustom)
@@ -456,4 +459,9 @@ ArticleEditor.propTypes = {
   isSubmitting: PropTypes.bool,
   onSubmit: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
+  currentUser: PropTypes.shape({
+    id: PropTypes.string,
+    username: PropTypes.string,
+    name: PropTypes.string,
+  }),
 }

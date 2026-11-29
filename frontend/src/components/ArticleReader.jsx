@@ -16,8 +16,20 @@ export function ArticleReader({
   onDelete,
   onSelectPost,
   onShare,
+  currentUser = null,
 }) {
   if (!post) return null
+
+  // Ownership verification for Delete and Edit visibility
+  const isOwner = Boolean(
+    currentUser?.id &&
+      ((post.authorId && String(post.authorId) === String(currentUser.id)) ||
+        (!post.authorId &&
+          post.author &&
+          (currentUser.name?.toLowerCase() === post.author.toLowerCase() ||
+            currentUser.username?.toLowerCase() === post.author.toLowerCase() ||
+            String(currentUser.id) === String(post.author))))
+  )
 
   const formattedDate = post.createdAt
     ? new Date(post.createdAt).toLocaleDateString('en-US', {
@@ -58,24 +70,28 @@ export function ArticleReader({
             <ShareIcon className="icon-action" />
             <span>Share</span>
           </button>
-          <button
-            type="button"
-            className="btn-reader-action"
-            onClick={() => onEdit(post)}
-            title="Edit story"
-          >
-            <EditIcon className="icon-action" />
-            <span>Edit</span>
-          </button>
-          <button
-            type="button"
-            className="btn-reader-action btn-reader-delete"
-            onClick={() => onDelete(post)}
-            title="Delete story"
-          >
-            <TrashIcon className="icon-action" />
-            <span>Delete</span>
-          </button>
+          {isOwner && (
+            <>
+              <button
+                type="button"
+                className="btn-reader-action"
+                onClick={() => onEdit(post)}
+                title="Edit story"
+              >
+                <EditIcon className="icon-action" />
+                <span>Edit</span>
+              </button>
+              <button
+                type="button"
+                className="btn-reader-action btn-reader-delete"
+                onClick={() => onDelete(post)}
+                title="Delete story"
+              >
+                <TrashIcon className="icon-action" />
+                <span>Delete</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -182,12 +198,14 @@ export function ArticleReader({
               >
                 <div className="related-image-wrap">
                   <img
-                    src={
-                      rel.coverImage ||
-                      'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&w=600&q=80'
-                    }
+                    src={rel.coverImage || '/celestial-card-cover.jpg'}
                     alt={rel.title}
                     className="related-image"
+                    referrerPolicy="no-referrer"
+                    crossOrigin="anonymous"
+                    onError={(e) => {
+                      e.currentTarget.src = '/celestial-card-cover.jpg'
+                    }}
                   />
                 </div>
                 <div className="related-info">
@@ -233,4 +251,9 @@ ArticleReader.propTypes = {
   onDelete: PropTypes.func.isRequired,
   onSelectPost: PropTypes.func.isRequired,
   onShare: PropTypes.func.isRequired,
+  currentUser: PropTypes.shape({
+    id: PropTypes.string,
+    username: PropTypes.string,
+    name: PropTypes.string,
+  }),
 }

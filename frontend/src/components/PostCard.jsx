@@ -1,7 +1,7 @@
 import PropTypes from 'prop-types'
 import { ClockIcon, EditIcon, TrashIcon } from './Icons.jsx'
 
-export function PostCard({ post, layout = 'grid', onRead, onEdit, onDelete }) {
+export function PostCard({ post, layout = 'grid', onRead, onEdit, onDelete, currentUser = null }) {
   const formattedDate = post.createdAt
     ? new Date(post.createdAt).toLocaleDateString('en-US', {
         month: 'short',
@@ -12,6 +12,17 @@ export function PostCard({ post, layout = 'grid', onRead, onEdit, onDelete }) {
 
   const defaultCover =
     post.coverImage || '/celestial-card-cover.jpg'
+
+  // Ownership verification for Delete and Edit visibility
+  const isOwner = Boolean(
+    currentUser?.id &&
+      ((post.authorId && String(post.authorId) === String(currentUser.id)) ||
+        (!post.authorId &&
+          post.author &&
+          (currentUser.name?.toLowerCase() === post.author.toLowerCase() ||
+            currentUser.username?.toLowerCase() === post.author.toLowerCase() ||
+            String(currentUser.id) === String(post.author))))
+  )
 
   return (
     <article
@@ -78,26 +89,28 @@ export function PostCard({ post, layout = 'grid', onRead, onEdit, onDelete }) {
             <span className="author-name-sm">{post.author || 'Anonymous'}</span>
           </div>
 
-          <div className="post-card-actions" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="btn-card-action btn-card-edit"
-              onClick={() => onEdit(post)}
-              title="Edit story"
-              aria-label="Edit story"
-            >
-              <EditIcon className="icon-action" />
-            </button>
-            <button
-              type="button"
-              className="btn-card-action btn-card-delete"
-              onClick={() => onDelete(post)}
-              title="Delete story"
-              aria-label="Delete story"
-            >
-              <TrashIcon className="icon-action" />
-            </button>
-          </div>
+          {isOwner && (
+            <div className="post-card-actions" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                className="btn-card-action btn-card-edit"
+                onClick={() => onEdit(post)}
+                title="Edit story"
+                aria-label="Edit story"
+              >
+                <EditIcon className="icon-action" />
+              </button>
+              <button
+                type="button"
+                className="btn-card-action btn-card-delete"
+                onClick={() => onDelete(post)}
+                title="Delete story"
+                aria-label="Delete story"
+              >
+                <TrashIcon className="icon-action" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </article>
@@ -111,6 +124,7 @@ PostCard.propTypes = {
     contents: PropTypes.string,
     description: PropTypes.string,
     author: PropTypes.string,
+    authorId: PropTypes.string,
     category: PropTypes.string,
     tags: PropTypes.arrayOf(PropTypes.string),
     coverImage: PropTypes.string,
@@ -121,4 +135,9 @@ PostCard.propTypes = {
   onRead: PropTypes.func.isRequired,
   onEdit: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,
+  currentUser: PropTypes.shape({
+    id: PropTypes.string,
+    username: PropTypes.string,
+    name: PropTypes.string,
+  }),
 }

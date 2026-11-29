@@ -12,9 +12,7 @@ export function HeroSpotlight({ post, onReadPost }) {
       })
     : ''
 
-  const defaultCover =
-    post.coverImage ||
-    'https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=1200&q=80'
+  const defaultCover = post.coverImage || '/celestial-card-cover.jpg'
 
   return (
     <section className="hero-spotlight-root">
@@ -24,9 +22,10 @@ export function HeroSpotlight({ post, onReadPost }) {
             src={defaultCover}
             alt={post.title}
             className="hero-spotlight-image"
+            referrerPolicy="no-referrer"
+            crossOrigin="anonymous"
             onError={(e) => {
-              e.currentTarget.src =
-                'https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=1200&q=80'
+              e.currentTarget.src = '/celestial-card-cover.jpg'
             }}
           />
           <div className="hero-spotlight-badge">Featured Story</div>

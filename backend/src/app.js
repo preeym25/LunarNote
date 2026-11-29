@@ -2,6 +2,7 @@ import bodyParser from 'body-parser'
 import cors from 'cors'
 import express from 'express'
 import mongoose from 'mongoose'
+import { authRoutes } from './routes/auth.js'
 import { postsRoutes } from './routes/posts.js'
 
 const app = express()
@@ -43,6 +44,7 @@ app.get('/api/v1/health', (req, res) => {
 })
 
 // Application routes
+authRoutes(app)
 postsRoutes(app)
 
 // 404 Handler for undefined API routes

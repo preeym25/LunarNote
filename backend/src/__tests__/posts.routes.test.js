@@ -2,10 +2,14 @@ import { describe, expect, test, beforeAll, afterAll } from '@jest/globals'
 import http from 'http'
 import { app } from '../app.js'
 import { Post } from '../db/models/post.js'
+import { generateToken } from '../middleware/auth.js'
 
 describe('API Route Integration Tests', () => {
   let server
   let baseUrl
+
+  const testUser = { id: 'tester-123', username: 'tester', name: 'Tester' }
+  const testToken = generateToken(testUser)
 
   beforeAll((done) => {
     server = http.createServer(app)
@@ -32,7 +36,10 @@ describe('API Route Integration Tests', () => {
   test('POST /api/v1/posts without title should return 400 Bad Request', async () => {
     const res = await fetch(`${baseUrl}/api/v1/posts`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${testToken}`,
+      },
       body: JSON.stringify({ author: 'Author' }),
     })
     expect(res.status).toBe(400)
@@ -51,7 +58,10 @@ describe('API Route Integration Tests', () => {
 
     const res = await fetch(`${baseUrl}/api/v1/posts`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${testToken}`,
+      },
       body: JSON.stringify(newPost),
     })
 
@@ -88,9 +98,18 @@ describe('API Route Integration Tests', () => {
 
   test('PATCH /api/v1/posts/:id should update post', async () => {
     const post = await Post.findOne()
+    const ownerToken = generateToken({
+      id: post.authorId || testUser.id,
+      name: post.author,
+      username: post.author,
+    })
+
     const res = await fetch(`${baseUrl}/api/v1/posts/${post._id}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${ownerToken}`,
+      },
       body: JSON.stringify({ title: 'Updated Title via Route' }),
     })
 
@@ -101,8 +120,17 @@ describe('API Route Integration Tests', () => {
 
   test('DELETE /api/v1/posts/:id should delete post', async () => {
     const post = await Post.findOne()
+    const ownerToken = generateToken({
+      id: post.authorId || testUser.id,
+      name: post.author,
+      username: post.author,
+    })
+
     const res = await fetch(`${baseUrl}/api/v1/posts/${post._id}`, {
       method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${ownerToken}`,
+      },
     })
 
     expect(res.status).toBe(200)

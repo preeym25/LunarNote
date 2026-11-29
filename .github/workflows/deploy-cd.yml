@@ -1,4 +1,4 @@
-name: Deploy to Cloud Run (CD)
+name: Deploy to Render (CD)
 
 on:
   push:
@@ -41,13 +41,36 @@ jobs:
           npm run lint
           npm run build
 
+  deploy-render:
+    name: Deploy to Render
+    needs: ci-check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy Backend to Render
+        run: |
+          if [ -z "${{ secrets.RENDER_DEPLOY_HOOK }}" ]; then
+            echo "::error::RENDER_DEPLOY_HOOK secret is not set in repository settings!"
+            echo "Please add RENDER_DEPLOY_HOOK to GitHub Secrets (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          echo "Triggering Render deployment..."
+          curl -f -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
+          echo ""
+          echo "Render deployment triggered successfully!"
+
+      - name: Deploy Frontend to Render (Optional)
+        if: ${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK != '' }}
+        run: |
+          echo "Triggering Frontend Render deployment..."
+          curl -f -X POST "${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}"
+          echo ""
+          echo "Frontend Render deployment triggered successfully!"
+
   build-and-push:
     name: Build & Push Images to Docker Hub
     needs: ci-check
+    if: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
     runs-on: ubuntu-latest
-    outputs:
-      backend_tag: ${{ steps.meta-backend.outputs.tags }}
-      frontend_tag: ${{ steps.meta-frontend.outputs.tags }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -81,6 +104,7 @@ jobs:
         with:
           images: ${{ secrets.DOCKERHUB_USERNAME }}/lunarnote-backend
           tags: |
+            type=sha,format=long,prefix=
             type=sha,format=short,prefix=
             type=raw,value=latest,enable={{is_default_branch}}
 
@@ -98,6 +122,7 @@ jobs:
         with:
           images: ${{ secrets.DOCKERHUB_USERNAME }}/lunarnote-frontend
           tags: |
+            type=sha,format=long,prefix=
             type=sha,format=short,prefix=
             type=raw,value=latest,enable={{is_default_branch}}
 
@@ -110,45 +135,3 @@ jobs:
           push: true
           tags: ${{ steps.meta-frontend.outputs.tags }}
           labels: ${{ steps.meta-frontend.outputs.labels }}
-
-  deploy-cloud-run:
-    name: Deploy to Google Cloud Run
-    needs: build-and-push
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Google Cloud Authentication
-        uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
-
-      - name: Set up Cloud SDK
-        uses: google-github-actions/setup-gcloud@v2
-
-      - name: Deploy Backend to Cloud Run
-        run: |
-          gcloud run deploy lunarnote-backend \
-            --image=${{ secrets.DOCKERHUB_USERNAME }}/lunarnote-backend:${{ github.sha }} \
-            --region=${{ secrets.GCP_REGION || 'us-central1' }} \
-            --platform=managed \
-            --port=3000 \
-            --set-env-vars="NODE_ENV=production,PORT=3000,DATABASE_URL=${{ secrets.DATABASE_URL }}" \
-            --allow-unauthenticated
-
-      - name: Get Backend URL
-        id: get-backend-url
-        run: |
-          BACKEND_URL=$(gcloud run services describe lunarnote-backend --region=${{ secrets.GCP_REGION || 'us-central1' }} --format='value(status.url)')
-          echo "BACKEND_URL=$BACKEND_URL" >> $GITHUB_ENV
-          echo "Discovered Backend Cloud Run URL: $BACKEND_URL"
-
-      - name: Deploy Frontend to Cloud Run
-        run: |
-          gcloud run deploy lunarnote-frontend \
-            --image=${{ secrets.DOCKERHUB_USERNAME }}/lunarnote-frontend:${{ github.sha }} \
-            --region=${{ secrets.GCP_REGION || 'us-central1' }} \
-            --platform=managed \
-            --port=80 \
-            --allow-unauthenticated
