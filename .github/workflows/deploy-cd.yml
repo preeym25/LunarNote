@@ -47,47 +47,70 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Deploy Backend to Render
+        env:
+          RENDER_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: |
-          if [ -z "${{ secrets.RENDER_DEPLOY_HOOK }}" ]; then
-            echo "::error::RENDER_DEPLOY_HOOK secret is not set in repository settings!"
-            echo "Please add RENDER_DEPLOY_HOOK to GitHub Secrets (Settings > Secrets and variables > Actions)."
-            exit 1
+          if [ -z "$RENDER_HOOK" ]; then
+            echo "::warning::RENDER_DEPLOY_HOOK secret is not set yet in GitHub Secrets."
+            echo "To enable automated deployment, add RENDER_DEPLOY_HOOK in repo Settings > Secrets and variables > Actions."
+            exit 0
           fi
           echo "Triggering Render deployment..."
-          curl -f -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
+          curl -f -X POST "$RENDER_HOOK"
           echo ""
           echo "Render deployment triggered successfully!"
 
       - name: Deploy Frontend to Render (Optional)
-        if: ${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK != '' }}
+        env:
+          RENDER_FRONTEND_HOOK: ${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}
         run: |
-          echo "Triggering Frontend Render deployment..."
-          curl -f -X POST "${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}"
-          echo ""
-          echo "Frontend Render deployment triggered successfully!"
+          if [ -n "$RENDER_FRONTEND_HOOK" ]; then
+            echo "Triggering Frontend Render deployment..."
+            curl -f -X POST "$RENDER_FRONTEND_HOOK"
+            echo ""
+            echo "Frontend Render deployment triggered successfully!"
+          fi
 
   build-and-push:
     name: Build & Push Images to Docker Hub
     needs: ci-check
-    if: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
     runs-on: ubuntu-latest
     steps:
+      - name: Check Docker Hub credentials
+        id: check-creds
+        env:
+          DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKER_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$DOCKER_USER" ] && [ -n "$DOCKER_TOKEN" ]; then
+            echo "has_creds=true" >> $GITHUB_OUTPUT
+            echo "Docker Hub credentials found."
+          else
+            echo "has_creds=false" >> $GITHUB_OUTPUT
+            echo "Docker Hub credentials not configured. Skipping image push."
+          fi
+
       - name: Checkout repository
+        if: steps.check-creds.outputs.has_creds == 'true'
         uses: actions/checkout@v4
 
       - name: Set up QEMU
+        if: steps.check-creds.outputs.has_creds == 'true'
         uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
+        if: steps.check-creds.outputs.has_creds == 'true'
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to Docker Hub
+        if: steps.check-creds.outputs.has_creds == 'true'
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Determine directories
+        if: steps.check-creds.outputs.has_creds == 'true'
         id: dirs
         run: |
           if [ -d "ch3S/backend" ]; then
@@ -99,6 +122,7 @@ jobs:
           fi
 
       - name: Extract metadata for Backend
+        if: steps.check-creds.outputs.has_creds == 'true'
         id: meta-backend
         uses: docker/metadata-action@v5
         with:
@@ -109,6 +133,7 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Build and push Backend image
+        if: steps.check-creds.outputs.has_creds == 'true'
         uses: docker/build-push-action@v5
         with:
           context: ${{ env.BACKEND_DIR }}
@@ -117,6 +142,7 @@ jobs:
           labels: ${{ steps.meta-backend.outputs.labels }}
 
       - name: Extract metadata for Frontend
+        if: steps.check-creds.outputs.has_creds == 'true'
         id: meta-frontend
         uses: docker/metadata-action@v5
         with:
@@ -127,6 +153,7 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Build and push Frontend image
+        if: steps.check-creds.outputs.has_creds == 'true'
         uses: docker/build-push-action@v5
         with:
           context: ${{ env.FRONTEND_DIR }}
